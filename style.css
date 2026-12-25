@@ -143,8 +143,8 @@ html, body {
   height: 36px;
   padding: 0 11px;
   border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border: 1px solid rgba(74, 222, 128, 0.32);
+  background: rgba(34, 197, 94, 0.1);
   color: var(--text);
   font-size: 12.5px;
   font-weight: 700;
@@ -978,6 +978,39 @@ body.hide-coords .coord {
 .online-tab.active {
   background: var(--surface-2);
   color: #fff;
+}
+
+.online-hint-box {
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(74, 222, 128, 0.28);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.online-hint-box p {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.name-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--bg);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.name-input:focus {
+  border-color: var(--accent);
 }
 
 .room-input {

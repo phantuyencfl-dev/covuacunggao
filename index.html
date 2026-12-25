@@ -23,9 +23,9 @@
         </div>
       </div>
       <div class="header-actions">
-        <button id="btnOnline" class="online-pill-btn" type="button" aria-label="Chơi Online 2 máy">
+        <button id="btnOnline" class="online-pill-btn" type="button" aria-label="Chơi 2 máy Online">
           <span id="onlineDot" class="status-dot"></span>
-          <span id="onlineBtnLabel">Online</span>
+          <span id="onlineBtnLabel">2 Máy</span>
         </button>
         <button id="btnSound" class="icon-btn" type="button" aria-label="Bật/tắt âm thanh" title="Âm thanh">🔊</button>
         <button id="btnSettings" class="icon-btn" type="button" aria-label="Cài đặt" title="Cài đặt">⚙️</button>
@@ -132,10 +132,16 @@
 
       <div class="setting-group">
         <label class="setting-label">Chế độ chơi</label>
-        <div class="segmented" data-setting="mode">
-          <button type="button" data-value="ai" class="seg-btn active">Đấu với Máy</button>
-          <button type="button" data-value="pvp" class="seg-btn">2 Người (1 máy)</button>
+        <div class="segmented segmented-3" data-setting="mode">
+          <button type="button" data-value="ai" class="seg-btn active">🤖 Đấu Máy</button>
+          <button type="button" data-value="pvp" class="seg-btn">👥 1 Máy</button>
+          <button type="button" data-value="online" class="seg-btn">🌐 2 Máy</button>
         </div>
+      </div>
+
+      <div id="onlineModeHintSection" class="online-hint-box hidden">
+        <p>Chơi trực tiếp giữa <strong>2 điện thoại khác nhau</strong> qua Wi-Fi hoặc 4G bằng mã phòng 6 ký tự hoặc link mời Zalo/Messenger.</p>
+        <button id="btnOpenOnlineFromSettings" class="primary-btn" type="button">🌐 Tạo / Vào phòng 2 máy</button>
       </div>
 
       <div id="aiSettingsSection">
@@ -219,6 +225,18 @@
 
       <!-- Setup View (when not yet in a room) -->
       <div id="onlineSetupView">
+        <div class="setting-group">
+          <label class="setting-label" for="inputPlayerName">Tên hiển thị của bạn</label>
+          <input
+            id="inputPlayerName"
+            class="name-input"
+            type="text"
+            maxlength="20"
+            autocomplete="off"
+            placeholder="VD: Gạo, Tuyến..."
+          />
+        </div>
+
         <div class="online-tabs">
           <button id="tabCreateRoom" type="button" class="online-tab active">Tạo phòng</button>
           <button id="tabJoinRoom" type="button" class="online-tab">Vào phòng</button>

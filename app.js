@@ -70,6 +70,8 @@
   const btnStartConfiguredGame = $('btnStartConfiguredGame');
   const aiSettingsSection = $('aiSettingsSection');
   const pvpSettingsSection = $('pvpSettingsSection');
+  const onlineModeHintSection = $('onlineModeHintSection');
+  const btnOpenOnlineFromSettings = $('btnOpenOnlineFromSettings');
   const chkAutoFlip = $('chkAutoFlip');
   const chkCoords = $('chkCoords');
 
@@ -78,6 +80,7 @@
   const btnCloseOnline = $('btnCloseOnline');
   const onlineSetupView = $('onlineSetupView');
   const onlineRoomView = $('onlineRoomView');
+  const inputPlayerName = $('inputPlayerName');
   const tabCreateRoom = $('tabCreateRoom');
   const tabJoinRoom = $('tabJoinRoom');
   const panelCreateRoom = $('panelCreateRoom');
@@ -117,8 +120,12 @@
 
   let onlineConfig = {
     hostColor: 'w',        // 'w' | 'b' | 'random'
-    timeControl: '5+0'
+    timeControl: '5+0',
+    playerName: ''
   };
+
+  let opponentName = 'Đối thủ';
+  let onlineMatchStarted = false;
 
   let humanColor = 'w';    // Player's assigned color in 'ai' or 'online' mode
   let flipped = false;     // false = White at bottom, true = Black at bottom
@@ -442,9 +449,10 @@
 
     const getName = color => {
       if (settings.mode === 'online') {
-        if (color === humanColor) return `Bạn (${color === 'w' ? 'Trắng' : 'Đen'})`;
+        const me = (onlineConfig.playerName || '').trim() || 'Bạn';
+        if (color === humanColor) return `${me} (${color === 'w' ? 'Trắng' : 'Đen'})`;
         return online.isConnected()
-          ? `Đối thủ (${color === 'w' ? 'Trắng' : 'Đen'})`
+          ? `${opponentName} (${color === 'w' ? 'Trắng' : 'Đen'})`
           : 'Đang chờ đối thủ...';
       }
       if (settings.mode === 'ai') {
@@ -819,12 +827,12 @@
     btnOnline.classList.remove('is-connected', 'is-waiting');
     if (status === 'connected') {
       btnOnline.classList.add('is-connected');
-      onlineBtnLabel.textContent = online.roomCode || 'Online';
+      onlineBtnLabel.textContent = online.roomCode || '2 Máy';
     } else if (status === 'waiting' || status === 'creating' || status === 'connecting') {
       btnOnline.classList.add('is-waiting');
       onlineBtnLabel.textContent = 'Đang chờ';
     } else {
-      onlineBtnLabel.textContent = 'Online';
+      onlineBtnLabel.textContent = '2 Máy';
     }
   }
 
@@ -832,6 +840,7 @@
     updateOnlineHeaderPill(info.status);
 
     if (info.status === 'idle') {
+      onlineMatchStarted = false;
       onlineSetupView.classList.remove('hidden');
       onlineRoomView.classList.add('hidden');
       btnReturnToBoard.classList.add('hidden');
@@ -848,20 +857,11 @@
       showOnlineError('');
       btnReturnToBoard.classList.remove('hidden');
       window.ChessSound.playConnect();
-
-      if (info.role === 'host') {
-        // Host decides colors & starts synchronized match
-        const hostColor =
-          onlineConfig.hostColor === 'random'
-            ? (Math.random() < 0.5 ? 'w' : 'b')
-            : onlineConfig.hostColor;
-        startOnlineMatch(hostColor, onlineConfig.timeControl, true);
-      }
     } else if (info.status === 'disconnected') {
       btnReturnToBoard.classList.add('hidden');
       clock.pause();
       if (settings.mode === 'online') {
-        showBanner('Đối thủ đã mất kết nối', true, 3500);
+        showBanner('Đối thủ tạm mất kết nối', true, 3500);
         renderAll();
       } else {
         // Failed before entering match -> return to setup form so user can retry right away
@@ -871,11 +871,25 @@
     }
   }
 
-  function startOnlineMatch(myColor, timeControlId, sendInitPacket) {
+  function sendHostGameStartPacket() {
+    if (!online.isConnected()) return;
+    const snap = clock.getSnapshot();
+    online.send({
+      type: 'game_start',
+      hostColor: humanColor,
+      hostName: (onlineConfig.playerName || '').trim() || 'Chủ phòng',
+      timeControl: clock.controlId,
+      clocks: { w: snap.w, b: snap.b },
+      moves: engine.exportMoves()
+    });
+  }
+
+  function startOnlineMatch(myColor, timeControlId, sendInitPacket, restoreOpts = null) {
     cancelAI();
     hideOfferBar();
     gameEpoch++;
     settings.mode = 'online';
+    onlineMatchStarted = true;
     humanColor = myColor;
     flipped = myColor === 'b';
     gameEndedOverride = null;
@@ -886,21 +900,26 @@
     hintMove = null;
     pendingPromo = null;
 
+    if (restoreOpts && restoreOpts.opponentName) {
+      opponentName = restoreOpts.opponentName;
+    }
+
     engine.reset();
-    clock.configure(timeControlId);
+    if (restoreOpts && Array.isArray(restoreOpts.moves) && restoreOpts.moves.length > 0) {
+      engine.importMoves(restoreOpts.moves);
+    }
+
+    clock.configure(timeControlId, restoreOpts && restoreOpts.clocks ? restoreOpts.clocks : null);
+    if (restoreOpts && Array.isArray(restoreOpts.moves) && restoreOpts.moves.length > 0 && clock.isEnabled() && !engine.getGameStatus().over) {
+      clock.start(engine.turn);
+    }
 
     promoModal.classList.add('hidden');
     gameOverModal.classList.add('hidden');
     onlineModal.classList.add('hidden');
 
-    if (sendInitPacket && online.isConnected()) {
-      const snap = clock.getSnapshot();
-      online.send({
-        type: 'game_start',
-        hostColor: myColor,
-        timeControl: timeControlId,
-        clocks: { w: snap.w, b: snap.b }
-      });
+    if (sendInitPacket) {
+      sendHostGameStartPacket();
     }
 
     applyThemeAndPrefs();
@@ -910,9 +929,36 @@
 
   function handleOnlineMessage(msg) {
     switch (msg.type) {
+      case 'peer_joined': {
+        if (online.role !== 'host') return;
+        opponentName = (msg.name || '').trim() || 'Đối thủ';
+        if (settings.mode === 'online' && onlineMatchStarted && !getEffectiveStatus().over) {
+          // Guest reconnected mid-game -> sync current board & clocks
+          sendHostGameStartPacket();
+          renderPlayerBars();
+          showBanner(`${opponentName} đã kết nối lại!`, false, 2200);
+        } else {
+          const hostColor =
+            onlineConfig.hostColor === 'random'
+              ? (Math.random() < 0.5 ? 'w' : 'b')
+              : onlineConfig.hostColor;
+          startOnlineMatch(hostColor, onlineConfig.timeControl, true);
+        }
+        break;
+      }
+      case 'peer_rejoin': {
+        if (online.role !== 'host') return;
+        if (msg.name) opponentName = msg.name.trim() || opponentName;
+        sendHostGameStartPacket();
+        break;
+      }
       case 'game_start': {
         const guestColor = msg.hostColor === 'w' ? 'b' : 'w';
-        startOnlineMatch(guestColor, msg.timeControl || '5+0', false);
+        startOnlineMatch(guestColor, msg.timeControl || '5+0', false, {
+          moves: Array.isArray(msg.moves) ? msg.moves : [],
+          clocks: msg.clocks || null,
+          opponentName: msg.hostName || 'Chủ phòng'
+        });
         break;
       }
       case 'move': {
@@ -1288,15 +1334,14 @@
 
     aiSettingsSection.classList.toggle('hidden', draftSettings.mode !== 'ai');
     pvpSettingsSection.classList.toggle('hidden', draftSettings.mode !== 'pvp');
+    onlineModeHintSection.classList.toggle('hidden', draftSettings.mode !== 'online');
+    btnStartConfiguredGame.classList.toggle('hidden', draftSettings.mode === 'online');
     chkAutoFlip.checked = !!draftSettings.autoFlip;
     chkCoords.checked = !!draftSettings.showCoords;
   }
 
   function openSettingsModal() {
-    draftSettings = {
-      ...settings,
-      mode: settings.mode === 'online' ? 'ai' : settings.mode
-    };
+    draftSettings = { ...settings };
     syncSettingsModalUI();
     settingsModal.classList.remove('hidden');
   }
@@ -1344,6 +1389,11 @@
     if (e.target === settingsModal) closeSettingsModal();
   });
 
+  btnOpenOnlineFromSettings.addEventListener('click', () => {
+    settingsModal.classList.add('hidden');
+    openOnlineModal('create');
+  });
+
   btnStartConfiguredGame.addEventListener('click', () => {
     if (online.status !== 'idle') {
       online.disconnect();
@@ -1361,6 +1411,9 @@
         btn.classList.toggle('active', btn.dataset.value === onlineConfig[key]);
       });
     });
+    if (inputPlayerName && document.activeElement !== inputPlayerName) {
+      inputPlayerName.value = onlineConfig.playerName || '';
+    }
   }
 
   function selectOnlineTab(tab) {
@@ -1400,18 +1453,27 @@
     setTimeout(() => inputRoomCode.focus(), 60);
   });
 
+  inputPlayerName.addEventListener('input', () => {
+    onlineConfig.playerName = inputPlayerName.value.slice(0, 20);
+    saveState();
+  });
+
   inputRoomCode.addEventListener('input', () => {
     inputRoomCode.value = window.ChessOnline.normalizeRoomCode(inputRoomCode.value);
   });
 
   btnCreateRoom.addEventListener('click', () => {
     showOnlineError('');
-    online.createRoom();
+    onlineConfig.playerName = inputPlayerName.value.trim().slice(0, 20);
+    saveState();
+    online.createRoom(onlineConfig.playerName || 'Chủ phòng');
   });
 
   btnJoinRoom.addEventListener('click', () => {
     showOnlineError('');
-    online.joinRoom(inputRoomCode.value);
+    onlineConfig.playerName = inputPlayerName.value.trim().slice(0, 20);
+    saveState();
+    online.joinRoom(inputRoomCode.value, onlineConfig.playerName || 'Khách');
   });
 
   inputRoomCode.addEventListener('keydown', e => {
@@ -1514,7 +1576,7 @@
         openOnlineModal('join');
         // Wait briefly for deferred PeerJS script if needed
         setTimeout(() => {
-          online.joinRoom(roomParam);
+          online.joinRoom(roomParam, onlineConfig.playerName || 'Khách');
         }, 120);
       }
     } catch (_) {}
