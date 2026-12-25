@@ -1,0 +1,10 @@
+{
+  "name": "Cờ Vua Di Động",
+  "short_name": "Cờ Vua",
+  "description": "Game cờ vua tối ưu cho trình duyệt điện thoại, hỗ trợ đấu với AI và 2 người chơi.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#11161d",
+  "theme_color": "#11161d"
+}

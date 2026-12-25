@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#11161d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Cờ Vua Di Động</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2316a34a'/><text x='50%25' y='72%25' text-anchor='middle' font-size='64' fill='white'>♞</text></svg>" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="theme-green">
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">♞</span>
+        <div class="brand-text">
+          <h1>Cờ Vua</h1>
+          <span id="modeSubtitle" class="subtitle">Đấu Máy · Trung bình · 10+0</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnOnline" class="online-pill-btn" type="button" aria-label="Chơi Online 2 máy">
+          <span id="onlineDot" class="status-dot"></span>
+          <span id="onlineBtnLabel">Online</span>
+        </button>
+        <button id="btnSound" class="icon-btn" type="button" aria-label="Bật/tắt âm thanh" title="Âm thanh">🔊</button>
+        <button id="btnSettings" class="icon-btn" type="button" aria-label="Cài đặt" title="Cài đặt">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Move History Strip -->
+    <section class="history-strip" aria-label="Lịch sử nước đi">
+      <div id="moveHistory" class="move-list">
+        <span class="history-empty">Chạm hoặc kéo quân cờ để bắt đầu...</span>
+      </div>
+    </section>
+
+    <!-- Top Player Bar -->
+    <section id="topPlayerBar" class="player-bar">
+      <div class="player-meta">
+        <div id="topAvatar" class="avatar avatar-black">♚</div>
+        <div class="player-details">
+          <div class="player-name-row">
+            <span id="topPlayerName" class="player-name">Máy AI</span>
+            <span id="topThinking" class="thinking-badge hidden">Đang nghĩ…</span>
+          </div>
+          <div id="topCaptured" class="captured-row"></div>
+        </div>
+      </div>
+      <div class="player-right">
+        <div id="topClock" class="clock-box">10:00</div>
+        <div id="topTurnDot" class="turn-pill hidden">Lượt</div>
+      </div>
+    </section>
+
+    <!-- Chessboard Stage -->
+    <main class="board-stage">
+      <div id="boardFrame" class="board-frame">
+        <div id="chessboard" class="chessboard" role="grid" aria-label="Bàn cờ vua"></div>
+      </div>
+      <!-- Status Toast / Check indicator -->
+      <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite"></div>
+      <!-- Online Offer Bar (Draw / Rematch request) -->
+      <div id="offerBar" class="offer-bar hidden" role="alert">
+        <span id="offerText" class="offer-text">Đối thủ xin hòa ván cờ</span>
+        <div class="offer-actions">
+          <button id="btnOfferAccept" class="offer-btn accept" type="button">Đồng ý</button>
+          <button id="btnOfferDecline" class="offer-btn decline" type="button">Từ chối</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Player Bar -->
+    <section id="bottomPlayerBar" class="player-bar">
+      <div class="player-meta">
+        <div id="bottomAvatar" class="avatar avatar-white">♔</div>
+        <div class="player-details">
+          <div class="player-name-row">
+            <span id="bottomPlayerName" class="player-name">Bạn</span>
+            <span id="bottomThinking" class="thinking-badge hidden">Đang nghĩ…</span>
+          </div>
+          <div id="bottomCaptured" class="captured-row"></div>
+        </div>
+      </div>
+      <div class="player-right">
+        <div id="bottomClock" class="clock-box">10:00</div>
+        <div id="bottomTurnDot" class="turn-pill">Lượt</div>
+      </div>
+    </section>
+
+    <!-- Bottom Action Controls -->
+    <nav class="action-bar" aria-label="Điều khiển ván cờ">
+      <button id="btnNewGame" class="action-btn" type="button">
+        <span id="icoNewGame" class="btn-ico">＋</span>
+        <span id="lblNewGame" class="btn-lbl">Ván mới</span>
+      </button>
+      <button id="btnUndo" class="action-btn" type="button">
+        <span id="icoUndo" class="btn-ico">↩</span>
+        <span id="lblUndo" class="btn-lbl">Đi lại</span>
+      </button>
+      <button id="btnHint" class="action-btn" type="button">
+        <span id="icoHint" class="btn-ico">💡</span>
+        <span id="lblHint" class="btn-lbl">Gợi ý</span>
+      </button>
+      <button id="btnFlip" class="action-btn" type="button">
+        <span class="btn-ico">⇅</span>
+        <span class="btn-lbl">Xoay bàn</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Promotion Modal -->
+  <div id="promoModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="promoTitle">
+    <div class="modal-card promo-card">
+      <h2 id="promoTitle">Phong cấp Tốt</h2>
+      <p class="modal-desc">Chọn quân cờ bạn muốn phong cấp:</p>
+      <div id="promoChoices" class="promo-choices"></div>
+    </div>
+  </div>
+
+  <!-- Settings / New Game Modal -->
+  <div id="settingsModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card settings-card">
+      <div class="modal-header">
+        <h2 id="settingsTitle">Cài đặt & Ván mới</h2>
+        <button id="btnCloseSettings" class="close-btn" type="button" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="setting-group">
+        <label class="setting-label">Chế độ chơi</label>
+        <div class="segmented" data-setting="mode">
+          <button type="button" data-value="ai" class="seg-btn active">Đấu với Máy</button>
+          <button type="button" data-value="pvp" class="seg-btn">2 Người (1 máy)</button>
+        </div>
+      </div>
+
+      <div id="aiSettingsSection">
+        <div class="setting-group">
+          <label class="setting-label">Độ khó của Máy</label>
+          <div class="segmented segmented-4" data-setting="difficulty">
+            <button type="button" data-value="easy" class="seg-btn">Dễ</button>
+            <button type="button" data-value="medium" class="seg-btn active">Vừa</button>
+            <button type="button" data-value="hard" class="seg-btn">Khó</button>
+            <button type="button" data-value="expert" class="seg-btn">Cao thủ</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label">Bạn cầm quân</label>
+          <div class="segmented segmented-3" data-setting="playerColor">
+            <button type="button" data-value="w" class="seg-btn active">♔ Trắng</button>
+            <button type="button" data-value="b" class="seg-btn">♚ Đen</button>
+            <button type="button" data-value="random" class="seg-btn">🎲 Ngẫu nhiên</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="pvpSettingsSection" class="hidden">
+        <div class="setting-group toggle-row">
+          <div>
+            <div class="setting-label">Tự động xoay bàn cờ</div>
+            <div class="setting-hint">Xoay bàn sau mỗi lượt đi khi chơi 2 người</div>
+          </div>
+          <input id="chkAutoFlip" type="checkbox" class="toggle-switch" />
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <label class="setting-label">Đồng hồ thi đấu</label>
+        <div class="segmented segmented-3" data-setting="timeControl">
+          <button type="button" data-value="none" class="seg-btn">∞ Tự do</button>
+          <button type="button" data-value="1+0" class="seg-btn">⚡ 1+0</button>
+          <button type="button" data-value="3+2" class="seg-btn">🔥 3+2</button>
+          <button type="button" data-value="5+0" class="seg-btn">⏱ 5+0</button>
+          <button type="button" data-value="10+0" class="seg-btn active">♟ 10+0</button>
+          <button type="button" data-value="15+10" class="seg-btn">🏆 15+10</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <label class="setting-label">Màu bàn cờ</label>
+        <div class="theme-picker">
+          <button type="button" class="theme-chip active" data-theme="green">
+            <span class="swatch swatch-green"></span>Xanh lục
+          </button>
+          <button type="button" class="theme-chip" data-theme="wood">
+            <span class="swatch swatch-wood"></span>Gỗ cổ điển
+          </button>
+          <button type="button" class="theme-chip" data-theme="slate">
+            <span class="swatch swatch-slate"></span>Đêm tối
+          </button>
+        </div>
+      </div>
+
+      <div class="setting-group toggle-row">
+        <div>
+          <div class="setting-label">Hiển thị tọa độ (a-h, 1-8)</div>
+        </div>
+        <input id="chkCoords" type="checkbox" class="toggle-switch" checked />
+      </div>
+
+      <div class="modal-footer">
+        <button id="btnStartConfiguredGame" class="primary-btn" type="button">Bắt đầu ván mới</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Online 2-Device Multiplayer Modal -->
+  <div id="onlineModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="onlineTitle">
+    <div class="modal-card online-card">
+      <div class="modal-header">
+        <h2 id="onlineTitle">Chơi Online 2 Máy</h2>
+        <button id="btnCloseOnline" class="close-btn" type="button" aria-label="Đóng">✕</button>
+      </div>
+
+      <!-- Setup View (when not yet in a room) -->
+      <div id="onlineSetupView">
+        <div class="online-tabs">
+          <button id="tabCreateRoom" type="button" class="online-tab active">Tạo phòng</button>
+          <button id="tabJoinRoom" type="button" class="online-tab">Vào phòng</button>
+        </div>
+
+        <!-- Create Room Panel -->
+        <div id="panelCreateRoom" class="online-panel">
+          <div class="setting-group">
+            <label class="setting-label">Bạn cầm quân</label>
+            <div class="segmented segmented-3" data-online-opt="hostColor">
+              <button type="button" data-value="w" class="seg-btn active">♔ Trắng</button>
+              <button type="button" data-value="b" class="seg-btn">♚ Đen</button>
+              <button type="button" data-value="random" class="seg-btn">🎲 Ngẫu nhiên</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label">Đồng hồ thi đấu</label>
+            <div class="segmented segmented-3" data-online-opt="timeControl">
+              <button type="button" data-value="none" class="seg-btn">∞ Tự do</button>
+              <button type="button" data-value="1+0" class="seg-btn">⚡ 1+0</button>
+              <button type="button" data-value="3+2" class="seg-btn">🔥 3+2</button>
+              <button type="button" data-value="5+0" class="seg-btn active">⏱ 5+0</button>
+              <button type="button" data-value="10+0" class="seg-btn">♟ 10+0</button>
+              <button type="button" data-value="15+10" class="seg-btn">🏆 15+10</button>
+            </div>
+          </div>
+
+          <button id="btnCreateRoom" class="primary-btn" type="button">Tạo phòng & lấy mã mời</button>
+        </div>
+
+        <!-- Join Room Panel -->
+        <div id="panelJoinRoom" class="online-panel hidden">
+          <div class="setting-group">
+            <label class="setting-label" for="inputRoomCode">Nhập mã phòng (6 ký tự)</label>
+            <input
+              id="inputRoomCode"
+              class="room-input"
+              type="text"
+              maxlength="8"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              placeholder="VD: A7K9M2"
+            />
+            <div class="setting-hint">Hoặc mở trực tiếp link mời do bạn bè gửi qua Zalo/Messenger.</div>
+          </div>
+          <button id="btnJoinRoom" class="primary-btn" type="button">Kết nối vào phòng</button>
+        </div>
+      </div>
+
+      <!-- Active / Waiting Room View -->
+      <div id="onlineRoomView" class="hidden">
+        <div class="room-code-box">
+          <span class="room-code-caption">Mã phòng của bạn</span>
+          <div id="displayRoomCode" class="room-code-value">------</div>
+          <div id="onlineStatusText" class="room-status-line">Đang khởi tạo...</div>
+        </div>
+
+        <div class="share-btn-row">
+          <button id="btnCopyCode" class="secondary-btn" type="button">📋 Chép mã</button>
+          <button id="btnShareLink" class="secondary-btn" type="button">🔗 Gửi link mời</button>
+        </div>
+
+        <div class="online-room-footer">
+          <button id="btnReturnToBoard" class="primary-btn hidden" type="button">Quay lại bàn cờ</button>
+          <button id="btnLeaveRoom" class="danger-btn" type="button">Rời phòng</button>
+        </div>
+      </div>
+
+      <div id="onlineErrorBox" class="online-error hidden"></div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameOverModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+    <div class="modal-card gameover-card">
+      <div id="gameOverIcon" class="gameover-icon">🏆</div>
+      <h2 id="gameOverTitle">Chiếu hết!</h2>
+      <p id="gameOverReason" class="modal-desc">Quân Trắng giành chiến thắng.</p>
+      <div class="gameover-actions">
+        <button id="btnRematch" class="primary-btn" type="button">Chơi ván mới</button>
+        <button id="btnReviewBoard" class="secondary-btn" type="button">Xem lại bàn cờ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="ai.js"></script>
+  <script src="pieces.js"></script>
+  <script src="sound.js"></script>
+  <script src="clock.js"></script>
+  <script src="online.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
